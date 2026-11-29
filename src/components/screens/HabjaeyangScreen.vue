@@ -106,6 +106,8 @@ const verbalManFixEnabled = computed(() => {
 watch(() => formData.path, (newPath) => {
     if (newPath !== '도구노방' && newPath !== '생노') verbalManFix.value = 'X'
 })
+// 고3 노방: 경로 상관없이 체크(2026-11-29) — ERP '고3 노방' 탭에서 모아 봄
+const high3Street = ref('X')
 
 
 onMounted(() => {
@@ -198,7 +200,7 @@ function saveDraft() {
     try {
         localStorage.setItem(DRAFT_KEY(), JSON.stringify({
             formData: { ...formData }, phone1: phone1.value, phone2: phone2.value, phone3: phone3.value,
-            inflowName: inflowName.value, verbalManFix: verbalManFix.value,
+            inflowName: inflowName.value, verbalManFix: verbalManFix.value, high3Street: high3Street.value,
         }))
         localStorage.setItem(LAST_KEY, JSON.stringify({ key: DRAFT_KEY(), docId: currentDocId.value, ctx: tm.shedContext, name: formData.subName || '' }))
     } catch (_) {}
@@ -213,6 +215,7 @@ function loadDraft() {
         if (d.phone3) phone3.value = d.phone3
         if (d.inflowName) inflowName.value = d.inflowName
         if (d.verbalManFix) verbalManFix.value = d.verbalManFix
+        if (d.high3Street) high3Street.value = d.high3Street
         // 자동완성 칸은 acQuery를 보여줘서 같이 맞춰야 화면에 보임
         for (const [field, val] of [['guide', formData.guide], ['tmName', formData.tmName], ['inflow', inflowName.value]]) {
             if (val) { acQuery[field] = val; acConfirmed[field] = true; acStatus[field] = 'valid' }
@@ -239,7 +242,7 @@ function offerResume() {
         nextTick(() => { document.querySelectorAll('.auto-textarea').forEach(el => autoResize(el)); draftReady = true })
     }, { yesLabel: '이어 쓰기', noLabel: '새로 쓰기' })
 }
-watch([formData, phone1, phone2, phone3, inflowName, verbalManFix], saveDraft, { deep: true })
+watch([formData, phone1, phone2, phone3, inflowName, verbalManFix, high3Street], saveDraft, { deep: true })
 
 // 번호를 다 쓰면 예전에 합재양을 쓴 사람인지 바로 보여줌(중섭 확인, 막지는 않음 — 2026-11-16)
 const priorHj = ref([])
@@ -272,6 +275,7 @@ function collectSubmitData() {
         else data[f.id] = (formData[f.id] || '').toString().trim()
     })
     data.verbalManFix = verbalManFix.value
+    data.high3Street = high3Street.value
     return data
 }
 
@@ -561,6 +565,14 @@ onUnmounted(() => {
                         :checked="verbalManFix === 'O'"
                         :disabled="!verbalManFixEnabled"
                         @change="verbalManFix = $event.target.checked ? 'O' : 'X'"
+                    >
+                </div>
+                <div class="hj-field-check">
+                    <label>고3 노방</label>
+                    <input
+                        type="checkbox"
+                        :checked="high3Street === 'O'"
+                        @change="high3Street = $event.target.checked ? 'O' : 'X'"
                     >
                 </div>
             </div>

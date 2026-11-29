@@ -22,6 +22,7 @@ const MENU = [
     { key: 'find', code: 'ST001', label: '찾기 분석', comp: ErpFind },
     { key: 'findList', code: 'ST011', label: '주간 찾기 명단', comp: ErpFindList, sub: true },  // 찾기 분석 하위
     { key: 'matchList', code: 'ST012', label: '매칭 명단', comp: ErpMatchList },
+    { key: 'high3', code: 'ST014', label: '고3 노방', comp: ErpMatchList, props: { high3: true } },  // 매칭 명단 중 고3 노방만(2026-11-29)
     { key: 'activity', code: 'ST013', label: '활동자 명단', comp: ErpActivityRoster },
     { key: 'weekly', code: 'ST006', label: '주간 보고서', comp: ErpWeekly },
     { key: 'tm', code: 'ST002', label: 'TM 결과 집계', comp: ErpTmStats },
@@ -50,7 +51,7 @@ const exit = () => router.push({ name: 'home' })
             <h1 class="erp-doc-title"><span class="code">{{ active.code }}</span>{{ active.label }}</h1>
             <!-- KeepAlive: 메뉴를 오가도 집계 결과/검색어가 남아 있게 -->
             <KeepAlive>
-                <component :is="active.comp" :key="active.key" />
+                <component :is="active.comp" :key="active.key" v-bind="active.props" />
             </KeepAlive>
         </main>
     </div>

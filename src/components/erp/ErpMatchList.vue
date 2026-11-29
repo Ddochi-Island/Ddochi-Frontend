@@ -12,7 +12,9 @@ const region = ref('')
 const group = ref('')
 const loaded = ref(null)
 // 기간은 줄마다 그 만남일로 거름 — 날짜 미정 줄은 같은 사람의 다른 만남이 기간 안이면 같이(2026-11-26 사용자 결정)
-async function run() { const r = { ...range.value, basis: 'meet' }; if (await load(r)) loaded.value = r }
+// high3: ERP '고3 노방' 탭 — 같은 화면에서 합재양에 고3 노방 체크한 사람만(2026-11-29)
+const props = defineProps({ high3: { type: Boolean, default: false } })
+async function run() { const r = { ...range.value, basis: 'meet', ...(props.high3 ? { high3: 1 } : {}) }; if (await load(r)) loaded.value = r }
 watch(region, () => { group.value = '' })
 
 // 사람 한 명을 만남(meets)마다 한 줄로 펼침 — 차수·만남일·결과만 줄마다 다름
