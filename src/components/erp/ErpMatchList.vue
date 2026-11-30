@@ -1,6 +1,6 @@
 <script setup>
 // ERP 매칭 명단 — 재가된 사람의 만남마다 한 줄(1차·2차·밀림 다음 시도), 만남일이 기간 안인 줄만(2026-11-26). 인도 지역·반 버튼과 칸별 소속 필터로 좁히고 시트용(탭 구분) 복사
-import { ref, reactive, computed, watch } from 'vue'
+import { ref, reactive, computed, watch, onMounted, onUnmounted } from 'vue'
 import ErpRangePicker from './ErpRangePicker.vue'
 import { useErpLoad, monthOf, natCmp, regionLabel } from './erpUtil'
 import { usePopup } from '@/composables/usePopup'
@@ -126,23 +126,69 @@ const splitDate = (text) => { const m = String(text || '').match(/^(.*?)(\d{1,2}
 const TERM_CLASS = { 단기: 'erp-term-short', 장기: 'erp-term-long' }
 // 스프레드시트에 그대로 붙게 탭 구분(TSV) — 칸 안의 탭·줄바꿈은 공백으로
 const cell = (v) => String(v ?? '').replace(/[\t\r\n]+/g, ' ').trim()
-function copy() {
-    const head = ['합당한자 날짜', '인도 지역', '인도 반', '인도 구역', '교사 지역', '교사 반', '교사 구역', '섭', '인', '교',
-        '유형', '도구이름', '온/오프라인', '차수', '만남일', '결과', '최초 만남일 예정', '최초 만남일 완료', '상담연결 날짜']
-    const lines = rows.value.map((r) => [
-        // 시트용은 지역·반·구역 숫자만(2026-12-01)
-        day(r.hap_date), r.guide_region, num(r.guide_group), r.guide_district,
-        r.teacher_region, num(r.teacher_group), r.teacher_district,
-        r.name, r.guide_name, r.teacher_name, r.route, r.tool, onOff(r.recruitment_type), r.meet_stage,
-        day(r.meet_at), `${r.meet_icon || ''}${r.meet_result || ''}`, day(r.first_plan_at), day(r.first_at), day(r.consult_at),
-    ].map(cell).join('\t'))
-    navigator.clipboard.writeText([head.join('\t'), ...lines].join('\n')).catch(() => {})
-    showToast(`📋 ${rows.value.length}줄 복사됨 — 시트에 붙여넣으세요`)
+// 시트 양식 한 줄 — COLS 순서 그대로. 지역·반·구역은 숫자만(2026-12-01)
+const vals = (r) => [
+    day(r.hap_date), r.guide_region, num(r.guide_group), r.guide_district,
+    r.teacher_region, num(r.teacher_group), r.teacher_district,
+    r.name, r.guide_name, r.teacher_name, r.route, r.tool, onOff(r.recruitment_type), r.meet_stage,
+    day(r.meet_at), `${r.meet_icon || ''}${r.meet_result || ''}`, day(r.first_plan_at), day(r.first_at), day(r.consult_at),
+].map(cell)
+function writeClip(lines, what) {
+    navigator.clipboard.writeText(lines.join('\n')).catch(() => {})
+    showToast(`📋 ${what} 복사됨 — 시트에 붙여넣으세요`)
 }
+// 제목 줄 없이 데이터만 — 시트 2행(제목 아래)부터 바로 붙게(2026-12-01)
+function copy() { writeClip(rows.value.map((r) => vals(r).join('\t')), `${rows.value.length}줄`) }
+
+// 엑셀처럼 칸 고르기(2026-12-01) — 드래그로 범위, 열 제목·줄 번호 클릭으로 열·줄 전체, Shift로 넓힘, Cmd/Ctrl+C로 시트 양식 복사
+const sel = ref(null) // { r0, c0, r1, c1 } — 시작 칸·끝 칸(줄은 rows 순서, 칸은 COLS 순서)
+let dragging = false
+watch(rows, () => { sel.value = null })
+const lastRow = () => rows.value.length - 1
+function pick(r0, c0, r1, c1, e) {
+    sel.value = e?.shiftKey && sel.value ? { ...sel.value, r1, c1 } : { r0, c0, r1, c1 }
+}
+const pickCol = (c, e) => rows.value.length && pick(0, c, lastRow(), c, e)
+const pickRow = (r, e) => pick(r, 0, r, COLS.length - 1, e)
+const pickAll = () => rows.value.length && pick(0, 0, lastRow(), COLS.length - 1)
+const cellAt = (e) => { const td = e.target.closest('td'); const i = td?.parentElement.dataset.i; return i == null ? null : [+i, td.cellIndex - 1] }
+function onDown(e) {
+    const at = cellAt(e)
+    if (!at || e.button !== 0) return
+    e.preventDefault()
+    pick(at[0], at[1], at[0], at[1], e)
+    dragging = true
+}
+function onOver(e) {
+    const at = dragging && cellAt(e)
+    if (at) sel.value = { ...sel.value, r1: at[0], c1: at[1] }
+}
+const box = computed(() => {
+    const s0 = sel.value
+    return s0 && { r0: Math.min(s0.r0, s0.r1), r1: Math.max(s0.r0, s0.r1), c0: Math.min(s0.c0, s0.c1), c1: Math.max(s0.c0, s0.c1) }
+})
+// 고른 칸 칠하기 — 줄이 수천 개라 칸마다 class를 다는 대신 nth-child 규칙 하나로(줄 번호 칸이 맨 앞이라 +2)
+const selCss = computed(() => {
+    const b = box.value
+    return b ? `.erp-match-table tbody tr:nth-child(n+${b.r0 + 1}):nth-child(-n+${b.r1 + 1}) td:nth-child(n+${b.c0 + 2}):nth-child(-n+${b.c1 + 2}) { background: var(--e-blue-soft); box-shadow: inset 0 0 0 1px #C8DEFF; }` : ''
+})
+function onKey(e) {
+    if (!box.value || e.target.closest?.('input, select, textarea')) return
+    if (e.key === 'Escape') { sel.value = null; return }
+    if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'c') return
+    e.preventDefault()
+    const b = box.value
+    const lines = rows.value.slice(b.r0, b.r1 + 1).map((r) => vals(r).slice(b.c0, b.c1 + 1).join('\t'))
+    writeClip(lines, `${lines.length}줄 × ${b.c1 - b.c0 + 1}칸`)
+}
+const stopDrag = () => { dragging = false }
+onMounted(() => { window.addEventListener('keydown', onKey); window.addEventListener('mouseup', stopDrag) })
+onUnmounted(() => { window.removeEventListener('keydown', onKey); window.removeEventListener('mouseup', stopDrag) })
 </script>
 
 <template>
     <section>
+        <component :is="'style'">{{ selCss }}</component>
         <div class="erp-bar">
             <ErpRangePicker v-model="range" />
             <button class="erp-btn" :disabled="loading" @click="run">🔍 조회</button>
@@ -194,9 +240,12 @@ function copy() {
                     <table class="erp-table erp-table-left erp-match-table">
                         <thead>
                             <tr>
-                                <th v-for="[k, label] in COLS" :key="k" scope="col" :class="{ 'erp-sorted': sorts.some((x) => x.key === k) }">{{ label }}</th>
+                                <th class="erp-rownum erp-pick" title="전체 고르기" @click="pickAll">#</th>
+                                <th v-for="([k, label], ci) in COLS" :key="k" scope="col" title="눌러서 열 전체 고르기"
+                                    :class="['erp-pick', { 'erp-sorted': sorts.some((x) => x.key === k) }]" @click="pickCol(ci, $event)">{{ label }}</th>
                             </tr>
                             <tr class="erp-filter-row">
+                                <th class="erp-rownum"></th>
                                 <th v-for="[k, label] in COLS" :key="k">
                                     <div v-if="NAME_COLS.has(k)" class="erp-suggest-wrap">
                                         <input v-model="colFilter[k]" type="search" placeholder="검색" autocomplete="off"
@@ -216,9 +265,10 @@ function copy() {
                                 </th>
                             </tr>
                         </thead>
-                        <tbody>
-                            <tr v-if="!rows.length"><td :colspan="COLS.length" class="erp-zero">필터에 맞는 사람이 없어요.</td></tr>
-                            <tr v-for="r in rows" :key="r._key">
+                        <tbody @mousedown="onDown" @mouseover="onOver">
+                            <tr v-if="!rows.length"><td :colspan="COLS.length + 1" class="erp-zero">필터에 맞는 사람이 없어요.</td></tr>
+                            <tr v-for="(r, ri) in rows" :key="r._key" :data-i="ri">
+                                <th class="erp-rownum erp-pick" scope="row" @mousedown.prevent.stop="pickRow(ri, $event)">{{ ri + 1 }}</th>
                                 <td>{{ day(r.hap_date) }}</td>
                                 <td>{{ r.guide_region ? regionLabel(r.guide_region) : '—' }}</td>
                                 <td>{{ r.guide_group || '—' }}</td>
@@ -252,7 +302,9 @@ function copy() {
 </template>
 
 <style scoped>
-.erp-match-table td { white-space: nowrap; }
+.erp-match-table td { white-space: nowrap; user-select: none; cursor: cell; }
+.erp-pick { cursor: pointer; }
+.erp-rownum { color: var(--e-faint); font-weight: 500; font-size: 12px; text-align: center; min-width: 32px; }
 .erp-stage-2 { color: var(--e-blue); font-weight: 700; }
 .erp-term-short { color: var(--e-up); font-weight: 700; }
 .erp-sorted { color: var(--e-blue); }
