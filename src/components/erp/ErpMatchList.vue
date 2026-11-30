@@ -142,13 +142,25 @@ function copy() { writeClip(rows.value.map((r) => vals(r).join('\t')), `${rows.v
 
 // 엑셀처럼 칸 고르기(2026-12-01) — 드래그로 범위, 열 제목·줄 번호 클릭으로 열·줄 전체, Shift로 넓힘, Cmd/Ctrl+C로 시트 양식 복사
 const sel = ref(null) // { r0, c0, r1, c1 } — 시작 칸·끝 칸(줄은 rows 순서, 칸은 COLS 순서)
+// Cmd/Ctrl+열 제목 클릭 — 떨어진 열만 골라 담기(2026-12-01). 고른 열 번호(COLS 순서), 범위 선택과는 따로
+const pickedCols = ref([])
 let dragging = false
-watch(rows, () => { sel.value = null })
+watch(rows, () => { sel.value = null; pickedCols.value = [] })
 const lastRow = () => rows.value.length - 1
 function pick(r0, c0, r1, c1, e) {
+    pickedCols.value = []
     sel.value = e?.shiftKey && sel.value ? { ...sel.value, r1, c1 } : { r0, c0, r1, c1 }
 }
-const pickCol = (c, e) => rows.value.length && pick(0, c, lastRow(), c, e)
+function pickCol(c, e) {
+    if (!rows.value.length) return
+    if (!(e.metaKey || e.ctrlKey)) return pick(0, c, lastRow(), c, e)
+    // 지금 범위가 열 전체면 그 열들부터 담고 시작
+    const b = box.value
+    const base = pickedCols.value.length ? pickedCols.value
+        : b && b.r0 === 0 && b.r1 === lastRow() ? Array.from({ length: b.c1 - b.c0 + 1 }, (_, i) => b.c0 + i) : []
+    sel.value = null
+    pickedCols.value = (base.includes(c) ? base.filter((x) => x !== c) : [...base, c]).sort((a, b2) => a - b2)
+}
 const pickRow = (r, e) => pick(r, 0, r, COLS.length - 1, e)
 const pickAll = () => rows.value.length && pick(0, 0, lastRow(), COLS.length - 1)
 const cellAt = (e) => { const td = e.target.closest('td'); const i = td?.parentElement.dataset.i; return i == null ? null : [+i, td.cellIndex - 1] }
@@ -170,13 +182,20 @@ const box = computed(() => {
 // 고른 칸 칠하기 — 줄이 수천 개라 칸마다 class를 다는 대신 nth-child 규칙 하나로(줄 번호 칸이 맨 앞이라 +2)
 const selCss = computed(() => {
     const b = box.value
+    if (pickedCols.value.length) {
+        return pickedCols.value.map((c) => `.erp-match-table tbody td:nth-child(${c + 2})`).join(', ') + ' { background: var(--e-blue-soft); box-shadow: inset 0 0 0 1px #C8DEFF; }'
+    }
     return b ? `.erp-match-table tbody tr:nth-child(n+${b.r0 + 1}):nth-child(-n+${b.r1 + 1}) td:nth-child(n+${b.c0 + 2}):nth-child(-n+${b.c1 + 2}) { background: var(--e-blue-soft); box-shadow: inset 0 0 0 1px #C8DEFF; }` : ''
 })
 function onKey(e) {
-    if (!box.value || e.target.closest?.('input, select, textarea')) return
-    if (e.key === 'Escape') { sel.value = null; return }
+    if ((!box.value && !pickedCols.value.length) || e.target.closest?.('input, select, textarea')) return
+    if (e.key === 'Escape') { sel.value = null; pickedCols.value = []; return }
     if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'c') return
     e.preventDefault()
+    if (pickedCols.value.length) {
+        const cs = pickedCols.value
+        return writeClip(rows.value.map((r) => { const v = vals(r); return cs.map((c) => v[c]).join('\t') }), `${rows.value.length}줄 × ${cs.length}칸`)
+    }
     const b = box.value
     const lines = rows.value.slice(b.r0, b.r1 + 1).map((r) => vals(r).slice(b.c0, b.c1 + 1).join('\t'))
     writeClip(lines, `${lines.length}줄 × ${b.c1 - b.c0 + 1}칸`)
@@ -241,7 +260,7 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey); window.removeE
                         <thead>
                             <tr>
                                 <th class="erp-rownum erp-pick" title="전체 고르기" @click="pickAll">#</th>
-                                <th v-for="([k, label], ci) in COLS" :key="k" scope="col" title="눌러서 열 전체 고르기"
+                                <th v-for="([k, label], ci) in COLS" :key="k" scope="col" title="눌러서 열 전체 고르기 · Cmd/Ctrl+클릭으로 여러 열"
                                     :class="['erp-pick', { 'erp-sorted': sorts.some((x) => x.key === k) }]" @click="pickCol(ci, $event)">{{ label }}</th>
                             </tr>
                             <tr class="erp-filter-row">
