@@ -120,6 +120,7 @@ const md = (ymd) => `${Number(ymd.slice(5, 7))}/${Number(ymd.slice(8, 10))}`
 const day = (iso) => (iso ? md(iso.slice(0, 10)) : '')
 const onOff = (t) => (t === 'ONLINE' ? '온라인' : t === 'OFFLINE' ? '오프라인' : '')
 const dist = (d) => (d ? `${d}구역` : '')
+const num = (g) => String(g ?? '').replace(/반$/, '')
 // 2차만남·밀림 결과의 괄호 속 날짜를 단기/장기 색으로 — 서버가 *_term으로 줌(다음 만남까지 3일 이내 단기, 2026-11-20)
 const splitDate = (text) => { const m = String(text || '').match(/^(.*?)(\d{1,2}\/\d{1,2})(\)?)$/); return m ? [m[1], m[2], m[3]] : [text, '', ''] }
 const TERM_CLASS = { 단기: 'erp-term-short', 장기: 'erp-term-long' }
@@ -129,8 +130,9 @@ function copy() {
     const head = ['합당한자 날짜', '인도 지역', '인도 반', '인도 구역', '교사 지역', '교사 반', '교사 구역', '섭', '인', '교',
         '유형', '도구이름', '온/오프라인', '차수', '만남일', '결과', '최초 만남일 예정', '최초 만남일 완료', '상담연결 날짜']
     const lines = rows.value.map((r) => [
-        day(r.hap_date), r.guide_region ? regionLabel(r.guide_region) : '', r.guide_group, dist(r.guide_district),
-        r.teacher_region ? regionLabel(r.teacher_region) : '', r.teacher_group, dist(r.teacher_district),
+        // 시트용은 지역·반·구역 숫자만(2026-12-01)
+        day(r.hap_date), r.guide_region, num(r.guide_group), r.guide_district,
+        r.teacher_region, num(r.teacher_group), r.teacher_district,
         r.name, r.guide_name, r.teacher_name, r.route, r.tool, onOff(r.recruitment_type), r.meet_stage,
         day(r.meet_at), `${r.meet_icon || ''}${r.meet_result || ''}`, day(r.first_plan_at), day(r.first_at), day(r.consult_at),
     ].map(cell).join('\t'))
