@@ -30,7 +30,7 @@ const COLS = [
     ['hap_at', '합당한자 날짜'], ['guide_region', '인도 지역'], ['guide_group', '인도 반'], ['guide_district', '인도 구역'],
     ['teacher_region', '교사 지역'], ['teacher_group', '교사 반'], ['teacher_district', '교사 구역'],
     ['name', '섭'], ['guide_name', '인'], ['teacher_name', '교'], ['route', '유형'], ['tool', '도구'], ['recruitment_type', '온/오프'],
-    ['meet_stage', '차수'], ['meet_at', '만남일'], ['meet_result', '결과'], ['first_plan_at', '최초 만남일 예정'], ['first_at', '최초 만남일 완료'], ['consult_at', '상담연결'],
+    ['meet_stage', '차수'], ['meet_at', '만남일'], ['meet_icon', '진행'], ['meet_result', '결과'], ['first_plan_at', '최초 만남일 예정'], ['first_at', '최초 만남일 완료'], ['consult_at', '상담연결'],
 ]
 // 표 제목 아래 칸별 선택 필터(엑셀 필터처럼) — 모든 열, 화면에 보이는 글자 기준. '' = 전체, NONE = 값 없음(2026-11-20)
 const NONE = '__none__'
@@ -131,7 +131,7 @@ const vals = (r) => [
     day(r.hap_date), r.guide_region, num(r.guide_group), r.guide_district,
     r.teacher_region, num(r.teacher_group), r.teacher_district,
     r.name, r.guide_name, r.teacher_name, r.route, r.tool, onOff(r.recruitment_type), r.meet_stage,
-    day(r.meet_at), `${r.meet_icon || ''}${r.meet_result || ''}`, day(r.first_plan_at), day(r.first_at), day(r.consult_at),
+    day(r.meet_at), r.meet_icon, r.meet_result, day(r.first_plan_at), day(r.first_at), day(r.consult_at),
 ].map(cell)
 function writeClip(lines, what) {
     navigator.clipboard.writeText(lines.join('\n')).catch(() => {})
@@ -303,7 +303,8 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey); window.removeE
                                 <td>{{ onOff(r.recruitment_type) }}</td>
                                 <td :class="{ 'erp-stage-2': r.meet_stage !== '1차' }">{{ r.meet_stage || '—' }}</td>
                                 <td><b>{{ day(r.meet_at) || '미정' }}</b></td>
-                                <td>{{ r.meet_icon }}
+                                <td :class="{ 'erp-zero': !r.meet_icon }">{{ r.meet_icon || '—' }}</td>
+                                <td>
                                     <template v-if="r.meet_result && r.meet_term">{{ splitDate(r.meet_result)[0] }}<span :class="TERM_CLASS[r.meet_term]" :title="r.meet_term">{{ splitDate(r.meet_result)[1] }}</span>{{ splitDate(r.meet_result)[2] }}</template>
                                     <template v-else>{{ r.meet_result || '—' }}</template>
                                 </td>
