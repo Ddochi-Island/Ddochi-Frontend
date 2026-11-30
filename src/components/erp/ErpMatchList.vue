@@ -140,27 +140,22 @@ function writeClip(lines, what) {
 // 제목 줄 없이 데이터만 — 시트 2행(제목 아래)부터 바로 붙게(2026-12-01)
 function copy() { writeClip(rows.value.map((r) => vals(r).join('\t')), `${rows.value.length}줄`) }
 
-// 엑셀처럼 칸 고르기(2026-12-01) — 드래그로 범위, 열 제목·줄 번호 클릭으로 열·줄 전체, Shift로 넓힘, Cmd/Ctrl+C로 시트 양식 복사
-const sel = ref(null) // { r0, c0, r1, c1 } — 시작 칸·끝 칸(줄은 rows 순서, 칸은 COLS 순서)
-// Cmd/Ctrl+열 제목 클릭 — 떨어진 열만 골라 담기(2026-12-01). 고른 열 번호(COLS 순서), 범위 선택과는 따로
-const pickedCols = ref([])
+// 엑셀처럼 칸 고르기(2026-12-01) — 드래그로 범위, 열 제목·줄 번호 클릭으로 열·줄 전체, Shift로 넓힘,
+// Cmd/Ctrl+클릭·드래그로 떨어진 칸·열을 더함, Cmd/Ctrl+C로 시트 양식 복사(고른 줄·칸만 모아서)
+const ranges = ref([]) // [{ r0, c0, r1, c1 }] — 시작 칸·끝 칸(줄은 rows 순서, 칸은 COLS 순서). 마지막 것이 지금 넓히는 범위
 let dragging = false
-watch(rows, () => { sel.value = null; pickedCols.value = [] })
+watch(rows, () => { ranges.value = [] })
 const lastRow = () => rows.value.length - 1
+const norm = (s0) => ({ r0: Math.min(s0.r0, s0.r1), r1: Math.max(s0.r0, s0.r1), c0: Math.min(s0.c0, s0.c1), c1: Math.max(s0.c0, s0.c1) })
+const same = (a, b) => ['r0', 'r1', 'c0', 'c1'].every((k) => norm(a)[k] === norm(b)[k])
 function pick(r0, c0, r1, c1, e) {
-    pickedCols.value = []
-    sel.value = e?.shiftKey && sel.value ? { ...sel.value, r1, c1 } : { r0, c0, r1, c1 }
+    const add = e && (e.metaKey || e.ctrlKey)
+    const cur = ranges.value
+    if (e?.shiftKey && cur.length) ranges.value = [...cur.slice(0, -1), { ...cur[cur.length - 1], r1, c1 }]
+    else if (add && cur.some((x) => same(x, { r0, c0, r1, c1 }))) ranges.value = cur.filter((x) => !same(x, { r0, c0, r1, c1 }))  // 다시 누르면 뺌
+    else ranges.value = add ? [...cur, { r0, c0, r1, c1 }] : [{ r0, c0, r1, c1 }]
 }
-function pickCol(c, e) {
-    if (!rows.value.length) return
-    if (!(e.metaKey || e.ctrlKey)) return pick(0, c, lastRow(), c, e)
-    // 지금 범위가 열 전체면 그 열들부터 담고 시작
-    const b = box.value
-    const base = pickedCols.value.length ? pickedCols.value
-        : b && b.r0 === 0 && b.r1 === lastRow() ? Array.from({ length: b.c1 - b.c0 + 1 }, (_, i) => b.c0 + i) : []
-    sel.value = null
-    pickedCols.value = (base.includes(c) ? base.filter((x) => x !== c) : [...base, c]).sort((a, b2) => a - b2)
-}
+const pickCol = (c, e) => rows.value.length && pick(0, c, lastRow(), c, e)
 const pickRow = (r, e) => pick(r, 0, r, COLS.length - 1, e)
 const pickAll = () => rows.value.length && pick(0, 0, lastRow(), COLS.length - 1)
 const cellAt = (e) => { const td = e.target.closest('td'); const i = td?.parentElement.dataset.i; return i == null ? null : [+i, td.cellIndex - 1] }
@@ -173,32 +168,25 @@ function onDown(e) {
 }
 function onOver(e) {
     const at = dragging && cellAt(e)
-    if (at) sel.value = { ...sel.value, r1: at[0], c1: at[1] }
+    const cur = ranges.value
+    if (at && cur.length) ranges.value = [...cur.slice(0, -1), { ...cur[cur.length - 1], r1: at[0], c1: at[1] }]
 }
-const box = computed(() => {
-    const s0 = sel.value
-    return s0 && { r0: Math.min(s0.r0, s0.r1), r1: Math.max(s0.r0, s0.r1), c0: Math.min(s0.c0, s0.c1), c1: Math.max(s0.c0, s0.c1) }
-})
-// 고른 칸 칠하기 — 줄이 수천 개라 칸마다 class를 다는 대신 nth-child 규칙 하나로(줄 번호 칸이 맨 앞이라 +2)
-const selCss = computed(() => {
-    const b = box.value
-    if (pickedCols.value.length) {
-        return pickedCols.value.map((c) => `.erp-match-table tbody td:nth-child(${c + 2})`).join(', ') + ' { background: var(--e-blue-soft); box-shadow: inset 0 0 0 1px #C8DEFF; }'
-    }
-    return b ? `.erp-match-table tbody tr:nth-child(n+${b.r0 + 1}):nth-child(-n+${b.r1 + 1}) td:nth-child(n+${b.c0 + 2}):nth-child(-n+${b.c1 + 2}) { background: var(--e-blue-soft); box-shadow: inset 0 0 0 1px #C8DEFF; }` : ''
-})
+// 고른 칸 칠하기 — 줄이 수천 개라 칸마다 class를 다는 대신 범위마다 nth-child 규칙 하나로(줄 번호 칸이 맨 앞이라 +2)
+const selCss = computed(() => ranges.value.map(norm).map((b) =>
+    `.erp-match-table tbody tr:nth-child(n+${b.r0 + 1}):nth-child(-n+${b.r1 + 1}) td:nth-child(n+${b.c0 + 2}):nth-child(-n+${b.c1 + 2})`,
+).join(', ') + (ranges.value.length ? ' { background: var(--e-blue-soft); box-shadow: inset 0 0 0 1px #C8DEFF; }' : ''))
 function onKey(e) {
-    if ((!box.value && !pickedCols.value.length) || e.target.closest?.('input, select, textarea')) return
-    if (e.key === 'Escape') { sel.value = null; pickedCols.value = []; return }
+    if (!ranges.value.length || e.target.closest?.('input, select, textarea')) return
+    if (e.key === 'Escape') { ranges.value = []; return }
     if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'c') return
     e.preventDefault()
-    if (pickedCols.value.length) {
-        const cs = pickedCols.value
-        return writeClip(rows.value.map((r) => { const v = vals(r); return cs.map((c) => v[c]).join('\t') }), `${rows.value.length}줄 × ${cs.length}칸`)
-    }
-    const b = box.value
-    const lines = rows.value.slice(b.r0, b.r1 + 1).map((r) => vals(r).slice(b.c0, b.c1 + 1).join('\t'))
-    writeClip(lines, `${lines.length}줄 × ${b.c1 - b.c0 + 1}칸`)
+    // 고른 범위들이 걸친 줄·칸만 모아 표로(떨어진 열은 붙여서) — 고른 범위 밖인 칸은 빈칸
+    const bs = ranges.value.map(norm)
+    const span = (a, b) => [...new Set(bs.flatMap((x) => Array.from({ length: x[b] - x[a] + 1 }, (_, i) => x[a] + i)))].sort((p, q) => p - q)
+    const rs = span('r0', 'r1'), cs = span('c0', 'c1')
+    const inSel = (r, c) => bs.some((x) => x.r0 <= r && r <= x.r1 && x.c0 <= c && c <= x.c1)
+    const lines = rs.map((ri) => { const v = vals(rows.value[ri]); return cs.map((c) => (inSel(ri, c) ? v[c] : '')).join('\t') })
+    writeClip(lines, `${rs.length}줄 × ${cs.length}칸`)
 }
 const stopDrag = () => { dragging = false }
 onMounted(() => { window.addEventListener('keydown', onKey); window.addEventListener('mouseup', stopDrag) })
