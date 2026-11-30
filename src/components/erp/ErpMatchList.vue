@@ -19,7 +19,7 @@ watch(region, () => { group.value = '' })
 
 // 사람 한 명을 만남(meets)마다 한 줄로 펼침 — 차수·만남일·결과만 줄마다 다름
 const all = computed(() => (data.value?.rows || []).flatMap((p) => (p.meets || []).map((m, i) => ({
-    ...p, meet_stage: m.stage, meet_at: m.at, meet_result: m.result, meet_term: m.term, _i: i, _key: `${p.sarang_id}:${i}`,
+    ...p, meet_stage: m.stage, meet_at: m.at, meet_result: m.result, meet_term: m.term, meet_icon: m.icon, _i: i, _key: `${p.sarang_id}:${i}`,
 }))))
 const regions = computed(() => [...new Set(all.value.map((r) => r.guide_region).filter(Boolean))].sort(natCmp))
 const inRegion = computed(() => all.value.filter((r) => !region.value || r.guide_region === region.value))
@@ -132,7 +132,7 @@ function copy() {
         day(r.hap_date), r.guide_region ? regionLabel(r.guide_region) : '', r.guide_group, dist(r.guide_district),
         r.teacher_region ? regionLabel(r.teacher_region) : '', r.teacher_group, dist(r.teacher_district),
         r.name, r.guide_name, r.teacher_name, r.route, r.tool, onOff(r.recruitment_type), r.meet_stage,
-        day(r.meet_at), r.meet_result, day(r.first_plan_at), day(r.first_at), day(r.consult_at),
+        day(r.meet_at), `${r.meet_icon || ''}${r.meet_result || ''}`, day(r.first_plan_at), day(r.first_at), day(r.consult_at),
     ].map(cell).join('\t'))
     navigator.clipboard.writeText([head.join('\t'), ...lines].join('\n')).catch(() => {})
     showToast(`📋 ${rows.value.length}줄 복사됨 — 시트에 붙여넣으세요`)
@@ -232,7 +232,7 @@ function copy() {
                                 <td>{{ onOff(r.recruitment_type) }}</td>
                                 <td :class="{ 'erp-stage-2': r.meet_stage !== '1차' }">{{ r.meet_stage || '—' }}</td>
                                 <td><b>{{ day(r.meet_at) || '미정' }}</b></td>
-                                <td>
+                                <td>{{ r.meet_icon }}
                                     <template v-if="r.meet_result && r.meet_term">{{ splitDate(r.meet_result)[0] }}<span :class="TERM_CLASS[r.meet_term]" :title="r.meet_term">{{ splitDate(r.meet_result)[1] }}</span>{{ splitDate(r.meet_result)[2] }}</template>
                                     <template v-else>{{ r.meet_result || '—' }}</template>
                                 </td>
