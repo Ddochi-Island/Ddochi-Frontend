@@ -30,7 +30,7 @@ const COLS = [
     ['hap_at', '합당한자 날짜'], ['guide_region', '인도 지역'], ['guide_group', '인도 반'], ['guide_district', '인도 구역'],
     ['teacher_region', '교사 지역'], ['teacher_group', '교사 반'], ['teacher_district', '교사 구역'],
     ['name', '섭'], ['guide_name', '인'], ['teacher_name', '교'], ['route', '유형'], ['tool', '도구'], ['recruitment_type', '온/오프'],
-    ['meet_stage', '차수'], ['meet_at', '만남일'], ['meet_result', '결과'], ['first_at', '최초만남'], ['consult_at', '상담연결'],
+    ['meet_stage', '차수'], ['meet_at', '만남일'], ['meet_result', '결과'], ['first_at', '최초 만남일 완료'], ['first_plan_at', '최초 만남일 예정'], ['consult_at', '상담연결'],
 ]
 // 표 제목 아래 칸별 선택 필터(엑셀 필터처럼) — 모든 열, 화면에 보이는 글자 기준. '' = 전체, NONE = 값 없음(2026-11-20)
 const NONE = '__none__'
@@ -49,7 +49,7 @@ const resultKind = (res, term) => {
     if (delay) return `밀림(${delay[1]})`
     return res.startsWith('밀림(') ? '밀림' : res
 }
-const DATE_COLS = { hap_at: 'hap_date', meet_at: 'meet_at', first_at: 'first_at', consult_at: 'consult_at' }
+const DATE_COLS = { hap_at: 'hap_date', meet_at: 'meet_at', first_at: 'first_at', first_plan_at: 'first_plan_at', consult_at: 'consult_at' }
 const cellText = (k, r) => {
     if (DATE_COLS[k]) return day(r[DATE_COLS[k]]) || NONE
     if (RESULT_COLS[k]) return resultKind(r[k], r[RESULT_COLS[k]]) || NONE
@@ -127,12 +127,12 @@ const TERM_CLASS = { 단기: 'erp-term-short', 장기: 'erp-term-long' }
 const cell = (v) => String(v ?? '').replace(/[\t\r\n]+/g, ' ').trim()
 function copy() {
     const head = ['합당한자 날짜', '인도 지역', '인도 반', '인도 구역', '교사 지역', '교사 반', '교사 구역', '섭', '인', '교',
-        '유형', '도구이름', '온/오프라인', '차수', '만남일', '결과', '최초만남', '상담연결 날짜']
+        '유형', '도구이름', '온/오프라인', '차수', '만남일', '결과', '최초 만남일 완료', '최초 만남일 예정', '상담연결 날짜']
     const lines = rows.value.map((r) => [
         day(r.hap_date), r.guide_region ? regionLabel(r.guide_region) : '', r.guide_group, dist(r.guide_district),
         r.teacher_region ? regionLabel(r.teacher_region) : '', r.teacher_group, dist(r.teacher_district),
         r.name, r.guide_name, r.teacher_name, r.route, r.tool, onOff(r.recruitment_type), r.meet_stage,
-        day(r.meet_at), r.meet_result, day(r.first_at), day(r.consult_at),
+        day(r.meet_at), r.meet_result, day(r.first_at), day(r.first_plan_at), day(r.consult_at),
     ].map(cell).join('\t'))
     navigator.clipboard.writeText([head.join('\t'), ...lines].join('\n')).catch(() => {})
     showToast(`📋 ${rows.value.length}줄 복사됨 — 시트에 붙여넣으세요`)
@@ -237,6 +237,7 @@ function copy() {
                                     <template v-else>{{ r.meet_result || '—' }}</template>
                                 </td>
                                 <td>{{ day(r.first_at) || '—' }}</td>
+                                <td>{{ day(r.first_plan_at) || '—' }}</td>
                                 <td>{{ day(r.consult_at) || '—' }}</td>
                             </tr>
                         </tbody>
