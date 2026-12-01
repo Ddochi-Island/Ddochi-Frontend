@@ -531,7 +531,7 @@ function showApprDecisionPopup(idx) {
                         loadMatchingData()
                     })
                 }
-            }, { options: ['\uB9E4\uCE6D\uCDE8\uC18C', '\uD658\uACBD\uBC18\uB824', '\uC778\uC131\uBC18\uB824', '\uC911\uC12D\uBC18\uB824', '\uB2F5\uC7A5\uC548\uC634', '\uC798\uBABB\uC62C\uB9BC'] })
+            }, { options: ['\uB9E4\uCE6D\uCDE8\uC18C', '\uD658\uACBD\uBC18\uB824', '\uC778\uC131\uBC18\uB824', '\uC911\uC12D\uBC18\uB824', '\uB2F5\uC7A5\uC548\uC634', '\uC798\uBABB\uC62C\uB9BC', '약복용'] })
         }
     })
 }
