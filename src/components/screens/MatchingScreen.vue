@@ -657,7 +657,8 @@ function confirmMatchResult(item, picked, met) {
             rowIndex: item.docId,
             type: 'status',
             data: { rowIndex: item.docId, matchResult: picked, met, logType: '결과처리', logContent: shown },
-        }, () => {
+        }, (r) => {
+            if (r && r.success === false) return showAppAlert(r.message)
             showAppAlert(picked === '상담연결' ? '상담연결로 결과가 입력되었어! 🎉' : `${shown}(으)로 결과가 입력됐어!`, () => {
                 item.matchResultDetail = picked
                 loadMatchingData()
