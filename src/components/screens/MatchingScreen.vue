@@ -449,7 +449,8 @@ function deleteLog(rowId, logId, source) {
             rowIndex: rowId,
             id: logId,
             source
-        }, () => {
+        }, (res) => {
+            if (res && res.success === false) return showAppAlert(res.message)
             loadMatchingData()
         })
     })
