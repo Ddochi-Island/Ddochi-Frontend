@@ -2,7 +2,7 @@
 import { ref, computed, onMounted, nextTick } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
-import { useApi, tokenStore } from '@/composables/useApi'
+import { useApi } from '@/composables/useApi'
 import { usePopup } from '@/composables/usePopup'
 
 const router = useRouter()
@@ -66,14 +66,8 @@ async function submitEditPlan() {
     }
 }
 
-async function openErp() {
-    showPasswordPrompt(async (ok, password) => {
-        if (!ok) return
-        const r = await callApiPromise('/api/admin-unlock', { password })
-        if (!r.success) return showAppAlert(r.message || '비밀번호가 틀렸어!')
-        tokenStore.setTokens({ accessToken: r.accessToken, refreshToken: r.refreshToken })  // adminUnlocked 토큰 — /api/erp/* 권한
-        router.push({ name: 'erp' })
-    })
+function openErp() {
+    router.push({ name: 'erp' })  // 권한 확인·비번은 ERP 화면에서(바로가기 주소로 와도 같게)
 }
 
 function openOnlineIntake() {

@@ -1,7 +1,7 @@
 <script setup>
 // ERP(관리자 분석) — 구 erp.ddochi.cloud를 앱 안으로 옮긴 화면. 구 ERP처럼 왼쪽 메뉴 + 오른쪽 업무 화면(토스 스타일), 앱 상단바 위를 덮는 전체 화면.
 // 데이터는 /api/erp/*(관리자 전용). 메뉴별 화면은 components/erp/, 공통 스타일(.erp-*)은 이 파일 아래 비scoped 스타일에.
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import ErpSearch from '@/components/erp/ErpSearch.vue'
 import ErpTmStats from '@/components/erp/ErpTmStats.vue'
@@ -12,6 +12,8 @@ import ErpNames from '@/components/erp/ErpNames.vue'
 import ErpFindList from '@/components/erp/ErpFindList.vue'
 import ErpMatchList from '@/components/erp/ErpMatchList.vue'
 import ErpActivityRoster from '@/components/erp/ErpActivityRoster.vue'
+import { useApi, tokenStore } from '@/composables/useApi'
+import { usePopup } from '@/composables/usePopup'
 
 const router = useRouter()
 const route = useRoute()
@@ -32,6 +34,25 @@ const MENU = [
 const active = computed(() => MENU.find((t) => t.key === route.query.tab) || MENU[0])
 const setTab = (key) => router.replace({ query: { ...route.query, tab: key } })
 const exit = () => router.push({ name: 'home' })
+
+// 들어올 때 권한 확인 — 관리자급 직책(전서 등)은 바로, 아니면 관리자 비번(2026-12-02). 주소(/#/erp)로 바로 와도 같음
+const { callApiPromise } = useApi()
+const { showAppAlert, showPasswordPrompt } = usePopup()
+const allowed = ref(null)  // null 확인 중, false 비번 필요, true 통과
+function askPassword() {
+    showPasswordPrompt(async (ok, password) => {
+        if (!ok) return
+        const r = await callApiPromise('/api/admin-unlock', { password })
+        if (!r.success) return showAppAlert(r.message || '비밀번호가 틀렸어!')
+        tokenStore.setTokens({ accessToken: r.accessToken, refreshToken: r.refreshToken })  // adminUnlocked 토큰 — /api/erp/* 권한
+        allowed.value = true
+    })
+}
+onMounted(async () => {
+    const r = await callApiPromise('/api/erp/access', {})
+    allowed.value = !!r.success
+    if (!allowed.value) askPassword()
+})
 </script>
 
 <template>
@@ -50,9 +71,10 @@ const exit = () => router.push({ name: 'home' })
         <main class="erp-work">
             <h1 class="erp-doc-title"><span class="code">{{ active.code }}</span>{{ active.label }}</h1>
             <!-- KeepAlive: 메뉴를 오가도 집계 결과/검색어가 남아 있게 -->
-            <KeepAlive>
+            <KeepAlive v-if="allowed">
                 <component :is="active.comp" :key="active.key" v-bind="active.props" />
             </KeepAlive>
+            <p v-else-if="allowed === false">ERP는 관리자 비밀번호가 필요해요. <button class="erp-btn" @click="askPassword">비밀번호 입력</button></p>
         </main>
     </div>
 </template>
