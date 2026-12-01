@@ -350,8 +350,10 @@ function getRightStatusHtml(item) {
         return `<span style="color:${resColor}; font-weight:bold; white-space: pre-wrap;">${resDisp.replace('(', '<br>(')}</span>`
     }
 
+    // 결과 전 재가 건 — 누르면 재가 취소(잘못 눌렀을 때, 2026-12-01)
+    const cancelAttr = `data-action="cancelApproval" data-idx="${item._realIdx}" title="눌러서 재가 취소"`
     if (!isTeacherAssigned(item)) {
-        return `<span style="color:#FBC02D; font-weight:bold;">\uAD50\uC0AC\uAD6C\uD568</span>`
+        return `<span ${cancelAttr} style="color:#FBC02D; font-weight:bold; cursor:pointer;">\uAD50\uC0AC\uAD6C\uD568</span>`
     }
 
     let isOverdue = false
@@ -359,8 +361,8 @@ function getRightStatusHtml(item) {
         const mt = new Date(hj.mtDate + 'T' + hj.mtTime)
         if (mt < nowTick.value) isOverdue = true
     }
-    if (isOverdue) return `<span style="color:#FF9800; font-weight:bold;">\uACB0\uACFC\uB300\uAE30</span>`
-    return `<span style="color:#4CAF50; font-weight:bold;">\uC900\uBE44\uC644\uB8CC</span>`
+    if (isOverdue) return `<span ${cancelAttr} style="color:#FF9800; font-weight:bold; cursor:pointer;">\uACB0\uACFC\uB300\uAE30</span>`
+    return `<span ${cancelAttr} style="color:#4CAF50; font-weight:bold; cursor:pointer;">\uC900\uBE44\uC644\uB8CC</span>`
 }
 
 function getBottomAreaType(item) {
@@ -434,6 +436,10 @@ function handleContainerClick(event) {
             if (yes) showApprDecisionPopup(idx)
         }, { message: '\uD83D\uDCAC \uB2F5\uC7A5\uACFC \uD83D\uDEAA \uCC3D\uAC1C\uC124 \uB458 \uB2E4 \uCCB4\uD06C\uD574\uC57C \uC7AC\uAC00\uD560 \uC218 \uC788\uC5B4!<br>\uBC18\uB824\uD558\uB824\uBA74 \uC751! \uB20C\uB7EC\uC918.' })
     }
+    if (target.dataset.action === 'cancelApproval') {
+        event.stopPropagation()
+        cancelApproval(parseInt(target.dataset.idx))
+    }
     if (target.dataset.action === 'approve') {
         event.stopPropagation()
         const idx = parseInt(target.dataset.idx)
@@ -451,6 +457,18 @@ function deleteLog(rowId, logId, source) {
             source
         }, (res) => {
             if (res && res.success === false) return showAppAlert(res.message)
+            loadMatchingData()
+        })
+    })
+}
+
+function cancelApproval(idx) {
+    const item = tm.tmDataList[idx]
+    if (!item) return
+    showAppConfirm('재가를 취소할거야?<br>매칭 일정도 지워지고 재가 전으로 돌아가. 다시 재가할 수 있어.', (yes) => {
+        if (!yes) return
+        callApi('/api/update-approval', { sabun: auth.currentSabun, rowIndex: item.docId, status: '재가취소' }, r => {
+            showAppAlert(r.message || '재가 취소 완료!')
             loadMatchingData()
         })
     })
