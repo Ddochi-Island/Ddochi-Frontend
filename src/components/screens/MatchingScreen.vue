@@ -350,10 +350,10 @@ function getRightStatusHtml(item) {
         return `<span style="color:${resColor}; font-weight:bold; white-space: pre-wrap;">${resDisp.replace('(', '<br>(')}</span>`
     }
 
-    // 결과 전 재가 건 — 누르면 재가 취소(잘못 눌렀을 때, 2026-12-01)
-    const cancelAttr = `data-action="cancelApproval" data-idx="${item._realIdx}" title="눌러서 재가 취소"`
+    // 결과 전 재가 건 — 상태 아래 재가 취소 버튼(잘못 눌렀을 때, 2026-12-01)
+    const cancelBtn = `<br><button class="btn-cancel-appr" data-action="cancelApproval" data-idx="${item._realIdx}">\u21A9\uFE0F \uC7AC\uAC00\uCDE8\uC18C</button>`
     if (!isTeacherAssigned(item)) {
-        return `<span ${cancelAttr} style="color:#FBC02D; font-weight:bold; cursor:pointer;">\uAD50\uC0AC\uAD6C\uD568</span>`
+        return `<span style="color:#FBC02D; font-weight:bold;">\uAD50\uC0AC\uAD6C\uD568</span>${cancelBtn}`
     }
 
     let isOverdue = false
@@ -361,8 +361,8 @@ function getRightStatusHtml(item) {
         const mt = new Date(hj.mtDate + 'T' + hj.mtTime)
         if (mt < nowTick.value) isOverdue = true
     }
-    if (isOverdue) return `<span ${cancelAttr} style="color:#FF9800; font-weight:bold; cursor:pointer;">\uACB0\uACFC\uB300\uAE30</span>`
-    return `<span ${cancelAttr} style="color:#4CAF50; font-weight:bold; cursor:pointer;">\uC900\uBE44\uC644\uB8CC</span>`
+    if (isOverdue) return `<span style="color:#FF9800; font-weight:bold;">\uACB0\uACFC\uB300\uAE30</span>${cancelBtn}`
+    return `<span style="color:#4CAF50; font-weight:bold;">\uC900\uBE44\uC644\uB8CC</span>${cancelBtn}`
 }
 
 function getBottomAreaType(item) {
@@ -1107,6 +1107,19 @@ onUnmounted(() => {
 .status-reject {
     color: #EF6C00;
     font-weight: bold;
+}
+
+:deep(.btn-cancel-appr) {
+    margin-top: 4px;
+    background: #fff;
+    color: #795548;
+    border: 1px solid #BCAAA4;
+    border-radius: 6px;
+    padding: 3px 6px;
+    font-size: 11px;
+    font-weight: bold;
+    cursor: pointer;
+    white-space: nowrap;
 }
 
 :deep(.btn-approve) {
