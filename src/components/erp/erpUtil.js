@@ -1,14 +1,20 @@
 // ERP 화면 공통 — /api/erp/* 호출 상태, 날짜(로컬=KST) 계산, (지역, 구역) 행 묶기, 표시 포맷
-import { ref } from 'vue'
+import { ref, onActivated, onDeactivated, onUnmounted } from 'vue'
 import { useApi } from '@/composables/useApi'
 
-// 탭마다 같은 로딩/에러/결과 상태 — load(body)가 끝나면 data에 응답 전체
-export function useErpLoad(path) {
+export const ERP_LIVE_MS = 60_000
+
+// 탭마다 같은 로딩/에러/결과 상태 — load(body)가 끝나면 data에 응답 전체.
+// live: 한 번 조회하면 그 조건으로 1분마다 조용히 다시 불러옴(보고 있는 탭·화면일 때만, 2026-12-02). 수정 화면(이름 정리)은 끔
+export function useErpLoad(path, { live = true } = {}) {
     const { callApiPromise } = useApi()
     const loading = ref(false)
     const error = ref('')
     const data = ref(null)
+    let lastBody = null
+    let active = true
     async function load(body) {
+        lastBody = body
         loading.value = true
         error.value = ''
         const r = await callApiPromise(path, body)
@@ -16,6 +22,16 @@ export function useErpLoad(path) {
         if (!r?.success) { error.value = r?.message || '불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.'; return null }
         data.value = r
         return r
+    }
+    if (live) {
+        const timer = setInterval(async () => {
+            if (!lastBody || !active || loading.value || document.hidden) return
+            const r = await callApiPromise(path, lastBody)  // '조회 중' 표시 없이 결과만 바꿈
+            if (r?.success) data.value = r
+        }, ERP_LIVE_MS)
+        onActivated(() => { active = true })
+        onDeactivated(() => { active = false })
+        onUnmounted(() => clearInterval(timer))
     }
     return { loading, error, data, load }
 }

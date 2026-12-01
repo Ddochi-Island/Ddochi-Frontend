@@ -69,7 +69,7 @@ onMounted(async () => {
             <button class="erp-exit" @click="exit">← 또치섬으로</button>
         </nav>
         <main class="erp-work">
-            <h1 class="erp-doc-title"><span class="code">{{ active.code }}</span>{{ active.label }}</h1>
+            <h1 class="erp-doc-title"><span class="code">{{ active.code }}</span>{{ active.label }}<span v-if="active.key !== 'names'" class="live">조회하면 1분마다 자동으로 새로 불러와요</span></h1>
             <!-- KeepAlive: 메뉴를 오가도 집계 결과/검색어가 남아 있게 -->
             <KeepAlive v-if="allowed">
                 <component :is="active.comp" :key="active.key" v-bind="active.props" />
@@ -106,6 +106,7 @@ onMounted(async () => {
 
 .erp-work { overflow: auto; padding: 20px 24px 40px; }
 .erp-doc-title { display: flex; align-items: center; gap: 8px; margin: 0 0 16px; color: var(--e-text); font-size: 18px; font-weight: 700; }
+.erp-doc-title .live { margin-left: auto; color: var(--e-sub, #8b95a1); font-size: 12px; font-weight: 400; }
 .erp-doc-title .code { background: var(--e-blue-soft); color: var(--e-blue); font-size: 11px; font-weight: 600; padding: 2px 6px; border-radius: 4px; }
 
 /* 조회 조건 바 */
