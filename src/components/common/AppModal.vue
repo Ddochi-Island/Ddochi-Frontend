@@ -150,7 +150,7 @@ function handleReasonSubmit() {
             <!-- Date Check -->
             <template v-else-if="currentPopup.type === 'dateCheck'">
                 <div class="btn-group">
-                    <button class="btn-pos" @click="handleCustomCallback({ proceed: true })">오타 맞아!</button>
+                    <button class="btn-pos" @click="handleCustomCallback({ proceed: true })">시간 수정</button>
                     <button class="btn-neg" @click="handleCustomCallback({ proceed: false })">앗 밀린거다!</button>
                 </div>
             </template>
