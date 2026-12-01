@@ -9,7 +9,7 @@ import { usePopup } from '@/composables/usePopup'
 const { callApiPromise } = useApi()
 const { showToast } = usePopup()
 const kind = ref('place')
-const { loading, error, data, load } = useErpLoad('/api/erp/names', { live: false })
+const { loading, error, data, load } = useErpLoad('/api/erp/names')
 const q = ref('')
 const edits = ref({})   // raw → 입력 중인 표준 이름
 const saving = ref(false)
