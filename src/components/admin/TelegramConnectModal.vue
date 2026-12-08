@@ -37,6 +37,7 @@ const ALL_REGIONS_CHANNEL_DEFS = [
     { key: 'matching', field: 'matchingChatId', label: '전체 매칭현황판', color: '#00838F' },
     { key: 'teacherUrgent', field: 'teacherUrgentChatId', label: '교사 급구', color: '#C62828' },
     { key: 'finalReport', field: 'finalReportChatId', label: '전도팀장 최종보고', color: '#6A1B9A' },
+    { key: 'regionReport', field: 'regionReportChatId', label: '지역장 최종보고', color: '#4527A0' },
 ]
 
 const teams = ref([])
