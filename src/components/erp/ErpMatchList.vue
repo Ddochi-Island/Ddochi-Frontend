@@ -100,7 +100,8 @@ function addSort() {
 }
 const bySorts = (a, b) => {
     for (const { key, dir } of sorts.value) {
-        const va = a[key] ?? '', vb = b[key] ?? ''
+        const va = key === 'meet_at' ? (a.meet_at ?? '').slice(0, 10) : (a[key] ?? '')
+        const vb = key === 'meet_at' ? (b.meet_at ?? '').slice(0, 10) : (b[key] ?? '')
         const c = (!va - !vb) || dir * natCmp(va, vb)
         if (c) return c
     }
@@ -131,7 +132,7 @@ const vals = (r) => [
     day(r.hap_date), r.guide_region, num(r.guide_group), r.guide_district,
     r.teacher_region, num(r.teacher_group), r.teacher_district,
     r.name, r.guide_name, r.teacher_name, r.route, r.tool, onOff(r.recruitment_type), r.meet_stage,
-    day(r.meet_at), r.meet_icon, r.meet_result, day(r.first_plan_at), day(r.first_at), day(r.consult_at),
+    r.meet_at?.slice(0, 10), r.meet_icon, r.meet_result, day(r.first_plan_at), day(r.first_at), day(r.consult_at),
 ].map(cell)
 function writeClip(lines, what) {
     navigator.clipboard.writeText(lines.join('\n')).catch(() => {})
