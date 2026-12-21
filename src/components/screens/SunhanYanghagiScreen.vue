@@ -1069,7 +1069,8 @@ const LONG_TERM_HOURS = 72
 // 빠지고 "종료" 토글 안에서만 보임. 합재양 작성 전까지는 hjNeededList(Section C)에
 // 별도로도 노출돼서(합재양 작성하기 버튼과 함께) 놓치지 않게 함. 합재양을 쓰면
 // hasHabjaeyang=true가 되어 ddochiList에서 아예 빠지고 Section D(doneList)로 감.
-function isFinal(p) { return p.isDropped || p.status === '만픽' }
+// 합재양까지 쓴 건도 TM은 끝난 것 — 통합 검색·탭 숫자에서 'TM진행'으로 잡히지 않게(2026-12-21)
+function isFinal(p) { return p.isDropped || p.status === '만픽' || p.hasHabjaeyang }
 // 예약일이 지금부터 72시간 넘게 남았으면 '장기' — reservedAt 기준으로 매 로드 시점마다 재계산
 // (별도 DB 상태/크론 없음 — 화면 새로고침할 때마다 항상 최신으로 맞음)
 function isLongTermReserved(p) {
@@ -1097,6 +1098,7 @@ function formatReservedAt(s) {
 }
 function finalLabel(p) {
   if (p.isDropped) return p.droppedReason || '종료'
+  if (p.hasHabjaeyang) return `합재양 작성됨(${p.status})`
   if (p.status === '만픽') return '만남픽스, 합재양 작성 필요'
   return p.status || '끝'
 }
