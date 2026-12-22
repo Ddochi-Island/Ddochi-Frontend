@@ -838,7 +838,7 @@ onUnmounted(() => {
                                             {{ item.habjaeyang && item.habjaeyang.replied ? '✅ 답장' : '💬 답장' }}
                                         </button>
                                         <button class="hj-toggle-btn" :class="{ 'hj-toggle-on': item.habjaeyang && item.habjaeyang.windowOpened }" @click.stop="toggleHjStatus(item._realIdx, 'windowOpened')">
-                                            {{ item.habjaeyang && item.habjaeyang.windowOpened ? '✅ 창개설' : '🚪 창개설' }}
+                                            {{ item.habjaeyang && item.habjaeyang.windowOpened ? '✅ 전봇대 등록' : '🚪 전봇대 등록' }}
                                         </button>
                                     </div>
                                     <button class="btn btn-sm" style="width:100%;background:#6D4C41;" @click="viewHabjaeyangPopup(item._realIdx)">합재양 보기</button>
@@ -890,7 +890,7 @@ onUnmounted(() => {
                                 {{ selectedItem.habjaeyang && selectedItem.habjaeyang.replied ? '✅ 답장' : '💬 답장' }}
                             </button>
                             <button class="hj-toggle-btn" :class="{ 'hj-toggle-on': selectedItem.habjaeyang && selectedItem.habjaeyang.windowOpened }" @click.stop="toggleHjStatus(selectedItem._realIdx, 'windowOpened')">
-                                {{ selectedItem.habjaeyang && selectedItem.habjaeyang.windowOpened ? '✅ 창개설' : '🚪 창개설' }}
+                                {{ selectedItem.habjaeyang && selectedItem.habjaeyang.windowOpened ? '✅ 전봇대 등록' : '🚪 전봇대 등록' }}
                             </button>
                         </div>
                         <button class="btn btn-sm" style="width:100%;background:#6D4C41;" @click="viewHabjaeyangPopup(selectedItem._realIdx)">합재양 보기</button>
