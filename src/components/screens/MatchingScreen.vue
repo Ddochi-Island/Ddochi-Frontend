@@ -622,7 +622,7 @@ function handleMatchResultPick(picked) {
         showPopup('date', promptTitle, '', (res) => {
             if (!res || !res.date) return
             const hj = item.habjaeyang || {}
-            callApi('/api/postpone-meeting', {
+            const send = (guideLeaf) => callApi('/api/postpone-meeting', {
                 sabun: auth.currentSabun,
                 rowIndex: item.docId,
                 newDate: res.date,
@@ -630,9 +630,12 @@ function handleMatchResultPick(picked) {
                 logContent: res.reason || '-',
                 subReason: postpone[2],
                 oldDateInfo: `${hj.mtDate || '-'} ${hj.mtTime || '00:00'}`,
+                guideLeaf,
             }, r => {
                 showAppAlert(r.message, () => loadMatchingData())
             })
+            if (logType === '2차만남') askGuideLeaf(send)
+            else send(null)
         })
         return
     }
@@ -647,16 +650,22 @@ function handleMatchResultPick(picked) {
 }
 
 const MET_ASK = ['경계심', '중복섭외', '정신질환', '인성비합']
+// 만남이 진행된 결과(⭕️) — 인도잎 투입 O/X를 같이 받음(2026-12-22, ERP·데이터 산출용). 2차만남은 날짜 입력 뒤 따로 물어봄
+const MET_PICKS = ['상담연결', '갈급부족', '환경비합']
+
+function askGuideLeaf(send) {
+    showAppConfirm('인도잎 투입했어?', (yes) => send(!!yes), { yesLabel: '⭕ 투입', noLabel: '❌ 미투입' })
+}
 
 function confirmMatchResult(item, picked, met) {
     const shown = met === null ? picked : `${picked}(${met ? '만남' : '안 만남'})`
     showAppConfirm(`${getNameDisplay(item)} 결과를 '${shown}'(으)로 입력할까?`, (ok) => {
         if (!ok) return
-        callApi('/api/update-match', {
+        const send = (guideLeaf) => callApi('/api/update-match', {
             sabun: auth.currentSabun,
             rowIndex: item.docId,
             type: 'status',
-            data: { rowIndex: item.docId, matchResult: picked, met, logType: '결과처리', logContent: shown },
+            data: { rowIndex: item.docId, matchResult: picked, met, logType: '결과처리', logContent: shown, guideLeaf },
         }, (r) => {
             if (r && r.success === false) return showAppAlert(r.message)
             showAppAlert(picked === '상담연결' ? '상담연결로 결과가 입력되었어! 🎉' : `${shown}(으)로 결과가 입력됐어!`, () => {
@@ -664,6 +673,8 @@ function confirmMatchResult(item, picked, met) {
                 loadMatchingData()
             })
         })
+        if (MET_PICKS.includes(picked) || met === true) askGuideLeaf(send)
+        else send(null)
     })
 }
 
