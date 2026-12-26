@@ -20,7 +20,7 @@ watch(region, () => { group.value = '' })
 // 사람 한 명을 만남(meets)마다 한 줄로 펼침 — 차수·만남일·결과만 줄마다 다름
 const all = computed(() => (data.value?.rows || []).flatMap((p) => (p.meets || []).map((m, i) => ({
     ...p, meet_stage: m.stage, meet_at: m.at, meet_result: m.result, meet_term: m.term, meet_icon: m.icon,
-    guide_leaf: ({ '1': 'O', '0': 'X' })[m.guide_leaf_joined] ?? '—',
+    guide_leaf: ({ '1': '⭕️', '0': '❌' })[m.guide_leaf_joined] ?? '—',
     _i: i, _key: `${p.sarang_id}:${i}`,
 }))))
 const regions = computed(() => [...new Set(all.value.map((r) => r.guide_region).filter(Boolean))].sort(natCmp))
