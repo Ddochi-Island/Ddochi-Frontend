@@ -599,7 +599,7 @@ function inputMatchResult(idx) {
 // MatchResultPopup \uC758 'pick' emit \uD578\uB4E4\uB7EC. legacy handleMatchRes \uC758 \uBD84\uAE30 \uC815\uD569.
 // 결과 입력 13개 목록(2026-11-25) — 취소/탈락 구분 없이 사유가 곧 결과. 2차만남(단기/장기)·밀림(사유)은 날짜를 받고,
 // 상담연결과 나머지(연락두절·경계심·환경비합…)는 확인 뒤 바로 저장
-function handleMatchResultPick(picked) {
+function handleMatchResultPick(picked, met) {
     const idx = matchResultIdx.value
     if (idx === null) return
     matchResultIdx.value = null
@@ -640,18 +640,8 @@ function handleMatchResultPick(picked) {
         return
     }
 
-    // 경계심·중복섭외·정신질환·인성비합은 만났는지 먼저 — 만났으면 ⭕️, 안 만났으면 ❌로 저장(2026-11-25)
-    if (MET_ASK.includes(picked)) {
-        showAppConfirm(`${getNameDisplay(item)} — ${picked}<br>섭외자를 만났어?`, (met) => confirmMatchResult(item, picked, met),
-            { yesLabel: '만났어 ⭕️', noLabel: '안 만났어 ❌' })
-        return
-    }
-    confirmMatchResult(item, picked, null)
+    confirmMatchResult(item, picked, met)
 }
-
-const MET_ASK = ['경계심', '중복섭외', '정신질환', '인성비합']
-// 만남이 진행된 결과(⭕️) — 인도잎 투입 O/X를 같이 받음(2026-12-22, ERP·데이터 산출용). 2차만남은 날짜 입력 뒤 따로 물어봄
-const MET_PICKS = ['상담연결', '갈급부족', '환경비합']
 
 function askGuideLeaf(send) {
     showAppConfirm('인도잎 투입했어?', (yes) => send(!!yes), { yesLabel: '⭕ 투입', noLabel: '❌ 미투입' })
@@ -673,7 +663,7 @@ function confirmMatchResult(item, picked, met) {
                 loadMatchingData()
             })
         })
-        if (MET_PICKS.includes(picked) || met === true) askGuideLeaf(send)
+        if (met === true) askGuideLeaf(send)
         else send(null)
     })
 }
